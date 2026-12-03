@@ -129,5 +129,26 @@ unknown table                          | GET  /nope                             
 
 ## Hosted Supabase
 
-Not checked on hosted Supabase yet. Hosted projects can run an older PostgREST than the
-one measured here.
+Checked on 2026-12-03 against one hosted project (Postgres 17, the default row limit of
+1,000), with three read-only GETs to one table that holds about 2,500 rows, using the
+project's publishable key:
+
+```
+request                  | status | Content-Range | Preference-Applied | rows
+plain                    | 200    | 0-999/*       | (none)             | 1000
+Prefer: count=estimated  | 206    | 0-999/2595    | count=estimated    | 1000
+?limit=5                 | 200    | 0-4/*         | (none)             | 5
+```
+
+This matches the local PostgREST 16.6 results above:
+
+- Without a count, a cut-off result is a plain `200` with `/*`: nothing in it says rows
+  are missing.
+- With `count=estimated`, the cut-off result is a `206` and the total is larger than the
+  rows received. The total here is the planner's estimate, not an exact count.
+- A request with its own `limit` is answered as asked.
+
+What this does not cover: only one project was checked, its PostgREST version was not
+read, and only the three requests above were sent. RPC calls, views, empty tables and
+stale statistics were measured on the local server only. Hosted projects can run a
+different PostgREST version than the one measured here.

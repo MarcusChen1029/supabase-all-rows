@@ -168,7 +168,9 @@ based on one has `certain: false`.
   row limit set to 10. What that server does in each case is written down in
   [docs/postgrest-behaviour.md](docs/postgrest-behaviour.md).
 
-Hosted Supabase projects can run an older PostgREST than the one tested here.
+The three basic table requests were also checked by hand on one hosted Supabase project
+and gave the same answers (see the last section of that file). Hosted projects can run a
+different PostgREST version than the one tested here.
 
 ## Development
 
