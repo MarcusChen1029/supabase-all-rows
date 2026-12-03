@@ -11,6 +11,14 @@
     "row-limit"
   ],
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/MarcusChen1029/supabase-all-rows.git"
+  },
+  "homepage": "https://github.com/MarcusChen1029/supabase-all-rows#readme",
+  "bugs": {
+    "url": "https://github.com/MarcusChen1029/supabase-all-rows/issues"
+  },
   "type": "module",
   "engines": {
     "node": ">=20"
