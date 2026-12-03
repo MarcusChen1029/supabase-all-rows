@@ -147,12 +147,11 @@ test('RPC by POST is watched', async () => {
 
 test('RPC by GET is watched', async () => {
   const seen: CutOffReport[] = []
-  await db(fakePostgrest({ rows: 2002, maxRows: 1000 }), { onCutOff: (x) => seen.push(x) }).rpc(
-    'list_items',
-    {},
-    { get: true },
+  // Sent with plain fetch: older supabase-js versions cannot call a function by GET.
+  await guardFetch({ fetch: fakePostgrest({ rows: 2002, maxRows: 1000 }).fetch, onCutOff: (x) => seen.push(x) })(
+    'http://localhost/rest/v1/rpc/list_items',
   )
-  expect(seen[0]).toMatchObject({ path: '/rest/v1/rpc/list_items', kind: 'rpc' })
+  expect(seen[0]).toMatchObject({ path: '/rest/v1/rpc/list_items', kind: 'rpc', received: 1000, total: 2002 })
 })
 
 test('writes, HEAD and non-REST URLs pass through', async () => {

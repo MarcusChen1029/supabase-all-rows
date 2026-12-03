@@ -9,11 +9,17 @@ permissions:
 
 jobs:
   test:
+    name: Node ${{ matrix.node }}, supabase-js ${{ matrix.supabase-js }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
         node: [20, 24]
+        supabase-js: [locked]
+        include:
+          # The oldest supabase-js the tests and the type check pass with.
+          - node: 20
+            supabase-js: 2.39.6
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -21,17 +27,23 @@ jobs:
           node-version: ${{ matrix.node }}
           cache: npm
       - run: npm ci
+      - name: Use supabase-js ${{ matrix.supabase-js }}
+        if: matrix.supabase-js != 'locked'
+        run: npm install --no-save @supabase/supabase-js@${{ matrix.supabase-js }}
       - run: npm run check
       - run: npm test
       - run: npm run build
 
-      # The same tests against a real Postgres and PostgREST, with the row cap set to 10.
+      # The same behaviour against a real Postgres and PostgREST, with the row cap set to 10.
       - name: Start the test database
         if: matrix.node == 24
         run: npm run env:up
       - name: Integration tests
         if: matrix.node == 24
         run: npm run test:integration
+      - name: Install the packed library in an empty folder and use it
+        if: matrix.node == 24
+        run: npm run smoke
       - name: Stop the test database
         if: always() && matrix.node == 24
         run: npm run env:down

@@ -2,6 +2,14 @@
   "name": "supabase-all-rows",
   "version": "0.0.0",
   "description": "Fetch every row of a Supabase query, and find out when a query was silently cut off at the row limit.",
+  "keywords": [
+    "supabase",
+    "postgrest",
+    "pagination",
+    "max-rows",
+    "fetch-all",
+    "row-limit"
+  ],
   "license": "MIT",
   "type": "module",
   "engines": {
@@ -33,7 +41,9 @@
     "test": "vitest run test/unit",
     "test:integration": "vitest run test/integration",
     "env:up": "docker compose -f test/integration/docker-compose.yml up -d --wait",
-    "env:down": "docker compose -f test/integration/docker-compose.yml down -v"
+    "env:down": "docker compose -f test/integration/docker-compose.yml down -v",
+    "smoke": "node scripts/smoke.mjs",
+    "prepublishOnly": "npm run check && npm test && npm run build"
   },
   "devDependencies": {
     "@supabase/postgrest-js": "^2.120.0",
