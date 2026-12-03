@@ -1,0 +1,39 @@
+# Real Postgres + PostgREST for the integration tests.
+# PostgREST's row cap is set to 10 so a 25-row table is cut off.
+# The password is for this throwaway local container only.
+name: supabase-all-rows-test
+
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_PASSWORD: local-test-only
+    volumes:
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      # TCP on purpose: the socket answers while init.sql is still running.
+      test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -U postgres -d postgres']
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  rest:
+    image: postgrest/postgrest:v16.6
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PGRST_DB_URI: postgres://authenticator:local-test-only@db:5432/postgres
+      PGRST_DB_SCHEMAS: public
+      PGRST_DB_ANON_ROLE: anon
+      PGRST_DB_MAX_ROWS: 10
+      # 0.0.0.0 rather than the image's default "!4": `postgrest --ready` needs a plain address.
+      PGRST_SERVER_HOST: 0.0.0.0
+      PGRST_ADMIN_SERVER_PORT: 3001
+    ports:
+      - '127.0.0.1:54399:3000'
+    healthcheck:
+      test: ['CMD', 'postgrest', '--ready']
+      interval: 2s
+      timeout: 3s
+      retries: 30
