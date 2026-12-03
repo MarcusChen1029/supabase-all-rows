@@ -89,8 +89,11 @@ export function fakePostgrest(options: FakeOptions): Fake {
       const headers = new Headers({ 'Content-Type': JSON_TYPE })
       const totalText = total === null ? '*' : String(total)
 
+      const range = page.length === 0 ? '*' : `${offset}-${offset + page.length - 1}`
+
       if (total !== null && offset > total) {
-        if (!fake.dropContentRange) headers.set('Content-Range', `*/${totalText}`)
+        // The real server names the rows it found even while refusing the offset.
+        if (!fake.dropContentRange) headers.set('Content-Range', `${range}/${totalText}`)
         const body = {
           code: 'PGRST103',
           details: `An offset of ${offset} was requested, but there are only ${total} rows.`,
@@ -114,7 +117,6 @@ export function fakePostgrest(options: FakeOptions): Fake {
         return new Response(JSON.stringify({ id: page[0] }), { status: 200, headers })
       }
 
-      const range = page.length === 0 ? '*' : `${offset}-${offset + page.length - 1}`
       if (!fake.dropContentRange) headers.set('Content-Range', `${range}/${totalText}`)
       const partial = total !== null && total > 0 && (offset > 0 || offset + page.length < total)
       const body = method === 'HEAD' ? null : JSON.stringify(page.map((id) => ({ id })))
