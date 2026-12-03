@@ -137,6 +137,66 @@ describe('guardFetch, exact mode', () => {
   })
 })
 
+describe('guardFetch and functions that are not plain lists', () => {
+  const callsNoted = async (note: string) => {
+    const r = await pg().from('calls').select('id').eq('note', note)
+    return r.data?.length
+  }
+
+  test('a function that writes runs once when the guard adds its count', async () => {
+    const note = `guarded ${Date.now()} ${Math.random()}`
+    const seen: CutOffReport[] = []
+    const r = await pg({ onCutOff: (x) => seen.push(x) }).rpc('log_call', { note })
+    expect(r.data).toHaveLength(10)
+    expect(seen).toEqual([{ path: '/rpc/log_call', kind: 'rpc', received: 10, total: 25, certain: true }])
+    expect(await callsNoted(note)).toBe(1)
+  })
+
+  test("under 'throw', a function that writes still runs once, and the call reports the cut-off", async () => {
+    const note = `thrown ${Date.now()} ${Math.random()}`
+    const r = await pg({ onCutOff: 'throw' }).rpc('log_call', { note })
+    expect(r.error).toMatchObject({ code: 'CUT_OFF' })
+    expect(await callsNoted(note)).toBe(1)
+  })
+
+  test('a function returning one value answers the same with the guard as without it', async () => {
+    const seen: CutOffReport[] = []
+    const guarded = await pg({ onCutOff: (x) => seen.push(x) }).rpc('add_one', { n: 1 })
+    const plain = await pg().rpc('add_one', { n: 1 })
+    expect(guarded).toEqual(plain)
+    expect(guarded.data).toBe(2)
+    expect(seen).toEqual([])
+  })
+
+  test('a function returning nothing answers the same with the guard as without it', async () => {
+    const seen: CutOffReport[] = []
+    const guarded = await pg({ onCutOff: (x) => seen.push(x) }).rpc('do_nothing')
+    const plain = await pg().rpc('do_nothing')
+    expect(guarded).toEqual(plain)
+    expect(guarded.error).toBeNull()
+    expect(guarded.status).toBe(204)
+    expect(seen).toEqual([])
+  })
+
+  test('a function returning one JSON array is not reported, and fetchAll fails instead of looping', async () => {
+    const seen: CutOffReport[] = []
+    const r = await pg({ onCutOff: (x) => seen.push(x) }).rpc('json_list')
+    expect(r.data).toHaveLength(25)
+    expect(seen).toEqual([])
+    // The server cannot order or page a single JSON value, so the first page is refused.
+    await expect(fetchAll(() => pg().rpc('json_list'), { orderBy: 'id', maxRows: 1000 })).rejects.toMatchObject({
+      code: 'PAGE_FAILED',
+    })
+  })
+
+  test("'throw' leaves a complete read alone when its planned count is only a guess", async () => {
+    // `stale` has no statistics, so the planner's count for these 3 rows is far off.
+    const r = await pg({ onCutOff: 'throw' }).from('stale').select('*', { count: 'planned' }).lte('id', 3)
+    expect(r.error).toBeNull()
+    expect(r.data).toHaveLength(3)
+  })
+})
+
 describe('guardFetch, fast mode', () => {
   test('with limit 10 reports items', async () => {
     const seen: CutOffReport[] = []

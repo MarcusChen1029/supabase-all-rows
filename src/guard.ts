@@ -127,6 +127,12 @@ export function guardFetch(options: GuardOptions = {}): typeof fetch {
   if (onCutOff !== 'warn' && onCutOff !== 'throw' && typeof onCutOff !== 'function') {
     throw badOption(`onCutOff must be 'warn', 'throw' or a function, got ${String(onCutOff)}.`)
   }
+  if (check === 'fast' && onCutOff === 'throw') {
+    throw badOption(
+      "onCutOff: 'throw' needs check: 'exact'. Fast mode only guesses, so it would fail queries that were complete. " +
+        "Use 'warn' or a function with check: 'fast'.",
+    )
+  }
   let restPath = options.restPath ?? DEFAULT_REST_PATH
   if (typeof restPath !== 'string' || restPath === '') {
     throw badOption('restPath must be a non-empty string such as "/rest/v1/".')
@@ -178,14 +184,17 @@ export function guardFetch(options: GuardOptions = {}): typeof fetch {
         total: total !== null && total > received ? total : null,
         certain,
       }
-      if (onCutOff === 'throw') {
+      if (typeof onCutOff === 'function') {
+        onCutOff(report)
+      } else if (onCutOff === 'throw' && certain) {
         // Returned as an error response rather than a rejection: supabase-js
         // retries a GET whose fetch rejects, which would re-run the query.
         void response.body?.cancel().catch(() => {})
         return failure(report)
+      } else {
+        // 'warn', and 'throw' when the guard is only guessing: a guess must not fail a query.
+        console.warn(describe(report))
       }
-      if (onCutOff === 'warn') console.warn(describe(report))
-      else onCutOff(report)
     }
 
     return addCount && total !== null ? withoutCount(response, contentRange) : response

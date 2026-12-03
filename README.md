@@ -80,13 +80,13 @@ From then on, every read that the server cut short logs a warning that names the
 [supabase-all-rows] /rest/v1/deadlines was cut off at the server's row limit: received 1000 rows, the server reports 2400. Use fetchAll() to read every row, or add .range() or .limit() if a part is what you want.
 ```
 
-Your queries return exactly what they returned before; the guard only watches.
+Your queries return the same rows, status and count as before; the guard only watches.
 
 ### Options
 
 | Option | Default | What it does |
 |---|---|---|
-| `onCutOff` | `'warn'` | `'warn'` logs with `console.warn`. `'throw'` makes the query fail: supabase-js returns an `error` with code `CUT_OFF` (or throws it, if you use `.throwOnError()`). A function receives a report object, for your own logging. |
+| `onCutOff` | `'warn'` | `'warn'` logs with `console.warn`. `'throw'` makes the query fail: supabase-js returns an `error` with code `CUT_OFF` (or throws it, if you use `.throwOnError()`). It only fails a query when the guard is certain; when it is guessing, it warns instead. A function receives a report object, for your own logging. |
 | `check` | `'exact'` | How the guard decides. See below. |
 | `limit` | none | Only for `check: 'fast'`, where it is required: your project's max rows setting. |
 | `restPath` | `'/rest/v1/'` | Where the REST API lives in the URL. Use `'/'` for a plain PostgREST server. |
@@ -110,8 +110,11 @@ got", not as the exact size.
 ### What it watches
 
 - `GET` requests to tables and views, and RPC calls by `GET` or `POST`.
-- It skips reads you bounded yourself with `.range()` or `.limit()`, and single-row reads
-  (`.single()`, `.maybeSingle()`). So `fetchAll`'s own pages never set it off.
+- It skips reads you bounded yourself with `.range()` or `.limit()`, and `.single()`
+  reads. So `fetchAll`'s own pages never set it off. (`.maybeSingle()` is sent as an
+  ordinary list read, so it is watched like one.)
+- A function called through `rpc` still runs once. The count is taken from its result,
+  inside the same request.
 - Everything else (writes, `HEAD` requests, auth, storage) passes through untouched.
 
 ### How the guard knows
@@ -130,10 +133,12 @@ the database as part of the same request.
 "probably cut off" when it returned exactly `limit` rows. You must pass `limit` yourself,
 equal to your project's max rows setting; there is no default, because a wrong value
 would miss cut-offs without a sound. It also raises a false alarm when a result really
-has exactly that many rows. Reports in this mode have `certain: false`.
+has exactly that many rows. Reports in this mode have `certain: false`, and
+`onCutOff: 'throw'` is not allowed with it: a guess must not fail a query.
 
 If your own query asks for a count (`select('*', { count: 'exact' })`), the guard uses
-that count and adds nothing.
+that count and adds nothing. A `planned` count is only the database's guess, so a report
+based on one has `certain: false`.
 
 ## Limits
 

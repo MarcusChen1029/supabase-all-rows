@@ -69,6 +69,14 @@ measured, so the dearer `count=exact` is not needed.
 - A single-object read (`Accept: application/vnd.pgrst.object+json`) returns `0-0/*`.
 - `HEAD` with a count returns the same status and `Content-Range` as `GET`, with no body.
 - An error response (`404` for an unknown table) has no `Content-Range`.
+- A function called with `count=estimated` runs once. `log_call` writes a row each time it
+  runs; one call with the count added wrote one row. The integration tests check this.
+- A function returning one value answers `200`, `0-0/*` (`0-0/1` with a count). A function
+  returning nothing answers `204`, with the same `Content-Range`. A function returning one
+  JSON array answers `0-0/*` too, whatever the length of the array: the server sees one
+  value, so the guard does not report it and `fetchAll` cannot page it.
+- When a count is requested the response also carries `Preference-Applied: count=estimated`.
+  The guard leaves that header in place.
 
 ## Probe output
 

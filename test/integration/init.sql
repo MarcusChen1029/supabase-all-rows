@@ -30,10 +30,27 @@ create view items_view as select * from items;
 
 create function list_items() returns setof items language sql stable as $$ select * from items $$;
 
+-- Functions that write, or that do not return a list, to prove the guard never
+-- changes what a call does.
+create table calls (id int generated always as identity primary key, note text not null);
+
+create function log_call(note text) returns setof items language sql volatile
+  as $$ insert into calls (note) values (note); select * from items $$;
+
+create function add_one(n int) returns int language sql immutable as $$ select n + 1 $$;
+
+create function do_nothing() returns void language sql volatile
+  as $$ insert into calls (note) values ('do_nothing') $$;
+
+-- One JSON value that happens to be an array of 25 objects.
+create function json_list() returns json language sql stable
+  as $$ select json_agg(i order by i.id) from items i $$;
+
 analyze items;
 analyze ten;
 analyze empty;
 
 grant usage on schema public to anon;
 grant select on all tables in schema public to anon;
-grant execute on function list_items() to anon;
+grant insert on calls to anon;
+grant execute on all functions in schema public to anon;

@@ -129,6 +129,22 @@ test("'throw' leaves complete results alone", async () => {
   expect(r.data).toHaveLength(321)
 })
 
+test("'throw' does not fail a query the guard is only guessing about", async () => {
+  // 3 rows, nothing cut off, but the planner thinks there are 5.
+  const f = fakePostgrest({ rows: 3, maxRows: 1000, estimate: 5 })
+  const r = await db(f, { onCutOff: 'throw' }).from('items').select('*', { count: 'planned' })
+  expect(r.error).toBeNull()
+  expect(r.data).toHaveLength(3)
+  expect(warn).toHaveBeenCalledTimes(1)
+  expect(warn.mock.calls[0]![0]).toMatch(/may have been cut off/)
+})
+
+test("'throw' cannot be combined with fast mode, which is never certain", () => {
+  expect(() => guardFetch({ check: 'fast', limit: 1000, onCutOff: 'throw' })).toThrow(
+    expect.objectContaining({ code: 'BAD_OPTION' }),
+  )
+})
+
 test('an error thrown by the onCutOff function rejects the fetch', async () => {
   const g = guardFetch({
     fetch: fakePostgrest({ rows: 2002, maxRows: 1000 }).fetch,
