@@ -1,12 +1,10 @@
 import { createClient } from '@supabase/supabase-js'
 import { expect, expectTypeOf, test } from 'vitest'
 import { fetchAll, pages, type FetchAllOptions } from '../../src/index'
+import { baseOptions } from '../helpers/client'
 import { fakePostgrest, type Fake } from '../helpers/fakePostgrest'
 
-const clientOptions = (f: Fake) => ({
-  auth: { persistSession: false, autoRefreshToken: false },
-  global: { fetch: f.fetch },
-})
+const clientOptions = (f: Fake) => ({ ...baseOptions, global: { fetch: f.fetch } })
 const db = (f: Fake) => createClient('http://localhost', 'anon', clientOptions(f))
 
 const offsets = (f: Fake) => f.calls.map((c) => Number(c.url.searchParams.get('offset') ?? 0))

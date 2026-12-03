@@ -1,6 +1,7 @@
 import { createClient } from '@supabase/supabase-js'
 import { beforeEach, expect, test, vi, type MockInstance } from 'vitest'
 import { fetchAll, guardFetch, type CutOffReport, type GuardOptions } from '../../src/index'
+import { baseOptions } from '../helpers/client'
 import { fakePostgrest, type Fake } from '../helpers/fakePostgrest'
 
 let warn: MockInstance<typeof console.warn>
@@ -10,7 +11,7 @@ beforeEach(() => {
 
 const db = (f: Fake, g: GuardOptions) =>
   createClient('http://localhost', 'anon', {
-    auth: { persistSession: false, autoRefreshToken: false },
+    ...baseOptions,
     global: { fetch: guardFetch({ fetch: f.fetch, ...g }) },
   })
 
