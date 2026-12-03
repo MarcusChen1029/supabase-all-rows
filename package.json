@@ -1,6 +1,6 @@
 {
   "name": "supabase-all-rows",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Fetch every row of a Supabase query, and find out when a query was silently cut off at the row limit.",
   "keywords": [
     "supabase",

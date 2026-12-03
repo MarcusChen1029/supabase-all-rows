@@ -44,4 +44,15 @@ jobs:
         if: always()
         run: npm run env:down
 
-      - run: npm publish --provenance --access public
+      # The first version was published by hand, before npm could trust this workflow.
+      # Tagging a version that is already on npm runs the checks and stops here.
+      - name: Is this version already on npm?
+        id: npm
+        run: |
+          found="$(npm view "supabase-all-rows@${GITHUB_REF_NAME#v}" version 2>/dev/null || true)"
+          if [ -n "$found" ]; then
+            echo "published=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - if: steps.npm.outputs.published != 'true'
+        run: npm publish --provenance --access public
